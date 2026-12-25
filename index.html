@@ -53,6 +53,7 @@
     height: 30px; padding: 0 12px; border-radius: 5px;
     border: 1px solid var(--border-strong); background: #fff; color: var(--text);
     font-size: 12.5px; cursor: pointer; font-family: inherit;
+    white-space: nowrap; flex-shrink: 0;
   }
   .btn:hover { background: #f9fafb; }
   .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
@@ -129,10 +130,42 @@
   /* Photo Strip & Form Chips */
   .photo-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
   .photo-thumb {
-    width: 104px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 5px; overflow: hidden; background: #fff;
+    position: relative; width: 104px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 5px; overflow: hidden; background: #fff;
   }
   .photo-thumb img { width: 100%; height: 70px; object-fit: cover; display: block; background: #f3f4f6; cursor: zoom-in; }
+  .photo-badge {
+    position: absolute; top: 4px; right: 4px; border: none; border-radius: 3px;
+    padding: 1px 5px; font-size: 10px; line-height: 1.4; cursor: pointer; font-family: inherit;
+  }
+  .photo-badge.is-inc { background: rgba(29,78,216,0.88); color: #fff; }
+  .photo-badge.is-bak { background: rgba(55,65,81,0.85); color: #fff; }
   .photo-cap { font-size: 11px; color: #374151; text-align: center; padding: 3px 4px; border-top: 1px solid #f3f4f6; }
+
+  .ret-list { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin: 6px 0 12px; }
+  .ret-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 12px; background: #fff;
+  }
+  .ret-row:last-child { border-bottom: none; }
+  .ret-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  .backup-box {
+    max-width: 820px; margin: 14px auto 0; padding: 12px 14px;
+    border: 1px solid var(--border); border-radius: 6px; background: #fafafa;
+  }
+  .backup-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; margin-top: 10px;
+  }
+  .backup-card {
+    border: 1px solid var(--border); border-radius: 5px; background: #fff; overflow: hidden;
+  }
+  .backup-card.only-bak { border-color: #9ca3af; }
+  .backup-card img { width: 100%; height: 76px; object-fit: cover; display: block; cursor: zoom-in; background: #f3f4f6; }
+  .backup-meta {
+    padding: 4px 6px; border-top: 1px solid #f3f4f6;
+    display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 11px;
+  }
+  .backup-cap { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #374151; }
   .photo-add {
     width: 84px; height: 94px; flex-shrink: 0;
     border: 1px dashed var(--border-strong); border-radius: 5px; background: #fafafa;
@@ -488,6 +521,10 @@ const ROOM_SECTIONS = [
   {
     key: 'landscape', title: '景观', photoSlot: '景观',
     fields: []
+  },
+  {
+    key: 'backup', title: '其他留底相片（不入排版）', photoSlot: '留底相片', defaultIncluded: false,
+    fields: []
   }
 ];
 
@@ -500,12 +537,13 @@ const ROOM_FIELD_DEFS = [
 function buildMockPhotos(prefix, sub) {
   const list = [
     ['public','建筑物外观',180], ['community','小区环境',210], ['address','门牌号/邮箱地址',145], ['elevator','电梯间',160],
-    ['doorwin','入户门',155], ['living','客厅',205], ['bedroom','房间1',190,0],
+    ['doorwin','入户门',155], ['living','客厅',205], ['living','客厅（角度2）',195,null,false], ['bedroom','房间1',190,0],
     ['bedroom','房间2',175,1], ['kitchen','厨房',185], ['bathroom','卫生间',170],
-    ['balcony','阳台',188], ['landscape','景观',198]
+    ['balcony','阳台',188], ['landscape','景观',198], ['backup','周边道路留底',172,null,false]
   ];
   return list.map((it, i) => ({
-    id: `${prefix}_p${i + 1}`, section: it[0], caption: it[1], sizeKb: it[2], included: true,
+    id: `${prefix}_p${i + 1}`, section: it[0], caption: it[1], sizeKb: it[2],
+    included: it[4] !== undefined ? it[4] : true,
     roomIdx: it[3] !== undefined ? it[3] : null,
     src: makePlaceholder(it[1], sub)
   }));
@@ -785,11 +823,12 @@ function renderMobile(resetScroll) {
     body.innerHTML = STATE.tasks.map(t => {
       const miss = getMissingFields(t);
       const showMedia = t.status === '查勘中' || t.status === '已回传';
+      const incCnt = t.photos.filter(p => p.included).length;
       return `
         <div class="m-card">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             ${statusTag(t.status)}
-            <span style="font-size:11.5px;color:var(--muted);">${t.date}${showMedia ? ` · ${t.photos.length}图${t.videos.length ? ' / '+t.videos.length+'视频' : ''}` : ''}</span>
+            <span style="font-size:11.5px;color:var(--muted);">${t.date}${showMedia ? ` · 排版${incCnt}图 / 留底${t.photos.length}图${t.videos.length ? ' / '+t.videos.length+'视频' : ''}` : ''}</span>
           </div>
           <div style="font-weight:600;margin-top:6px;">${t.address}</div>
           <div class="m-meta">
@@ -868,13 +907,14 @@ function renderMobile(resetScroll) {
                   <div class="photo-row">
                     ${rps.map(p => `
                       <div class="photo-thumb">
-                        <img src="${p.src}" alt="${p.caption}" onclick="openLightbox(this.src,this.alt)">
-                        <div class="photo-cap">${p.caption}</div>
+                        <img src="${p.src}" alt="${escHtml(p.caption)}" onclick="openLightbox(this.src,this.alt)">
+                        <button class="photo-badge ${p.included?'is-inc':'is-bak'}" onclick="togglePhotoById('${p.id}')" title="切换：入排版 / 仅留底">${p.included?'入排版':'仅留底'}</button>
+                        <div class="photo-cap">${escHtml(p.caption)}</div>
                       </div>`).join('')}
                     <label class="photo-add">
                       <span style="font-size:18px;line-height:1;">+</span>
                       <span>上传照片</span>
-                      <input type="file" accept="image/*" style="display:none;" onchange="handleLocalPhotoUpload(event,'bedroom','房间${ri + 1}',${ri})">
+                      <input type="file" accept="image/*" style="display:none;" onchange="handleLocalPhotoUpload(event,'bedroom','房间${ri + 1}',${ri},true)">
                     </label>
                   </div>
                   ${ROOM_FIELD_DEFS.map(def => renderChipField(`room_${ri}_${def.prop}`, def.label, def.opts, def.req)).join('')}
@@ -894,13 +934,14 @@ function renderMobile(resetScroll) {
           <div class="photo-row" ${sec.fields.length ? '' : 'style="margin-bottom:0;"'}>
             ${ps.map(p => `
               <div class="photo-thumb">
-                <img src="${p.src}" alt="${p.caption}" onclick="openLightbox(this.src,this.alt)">
-                <div class="photo-cap">${p.caption}</div>
+                <img src="${p.src}" alt="${escHtml(p.caption)}" onclick="openLightbox(this.src,this.alt)">
+                <button class="photo-badge ${p.included?'is-inc':'is-bak'}" onclick="togglePhotoById('${p.id}')" title="切换：入排版 / 仅留底">${p.included?'入排版':'仅留底'}</button>
+                <div class="photo-cap">${escHtml(p.caption)}</div>
               </div>`).join('')}
             <label class="photo-add">
               <span style="font-size:18px;line-height:1;">+</span>
               <span>上传照片</span>
-              <input type="file" accept="image/*" style="display:none;" onchange="handleLocalPhotoUpload(event,'${sec.key}','${sec.photoSlot}')">
+              <input type="file" accept="image/*" style="display:none;" onchange="handleLocalPhotoUpload(event,'${sec.key}','${sec.photoSlot}',null,${sec.defaultIncluded !== false})">
             </label>
           </div>
           ${sec.fields.map(fld => renderChipField(fld.id, fld.label, fld.opts, fld.req)).join('')}
@@ -987,18 +1028,46 @@ function renderMobile(resetScroll) {
         <div class="fg"><div class="flabel">备注</div><input class="inp" value="${f.remark}" placeholder="无" oninput="updateField('remark',this.value)"></div>
       </div>`;
   } else {
+    const incCnt = task.photos.filter(p => p.included).length;
+    const onlyBakCnt = task.photos.length - incCnt;
     html += `
       <div class="m-card">
         <div class="fg">
           <div class="flabel">归档文件夹名称</div>
           <div style="font-size:12px;background:#f9fafb;border:1px solid var(--border);border-radius:5px;padding:8px;word-break:break-all;">${buildFolderName(task)}</div>
         </div>
-        <div class="m-meta" style="margin:10px 0;">
-          <span>照片：${task.photos.length} 张</span>
-          <span>视频：${task.videos.length} 段</span>
-          <span>缺项：${miss.length} 项</span>
+        <div class="flabel" style="margin-top:10px;">回传内容清单（排版相片 + 未排版留底）</div>
+        <div class="ret-list">
+          <div class="ret-row">
+            <div>
+              <div style="font-weight:500;">排好版相片（Word）</div>
+              <div class="ret-sub">估价对象现场查勘照片.docx</div>
+            </div>
+            <span class="tag tag-blue">入排版 ${incCnt} 张</span>
+          </div>
+          <div class="ret-row">
+            <div>
+              <div style="font-weight:500;">未排版相片（单张原图留底）</div>
+              <div class="ret-sub">未排版留底相片/（全部单张留底${onlyBakCnt ? `，含未入排版 ${onlyBakCnt} 张` : ''}）</div>
+            </div>
+            <span class="tag tag-gray">留底 ${task.photos.length} 张</span>
+          </div>
+          <div class="ret-row">
+            <div>
+              <div style="font-weight:500;">查勘记录表</div>
+              <div class="ret-sub">住宅查勘表.docx</div>
+            </div>
+            ${miss.length ? `<span class="tag tag-red">缺 ${miss.length} 项</span>` : `<span class="tag tag-ok">已填齐</span>`}
+          </div>
+          <div class="ret-row">
+            <div>
+              <div style="font-weight:500;">现场视频</div>
+              <div class="ret-sub">${task.videos.length ? task.videos.map(v => escHtml(v.name)).join('、') : '未上传视频'}</div>
+            </div>
+            <span class="tag tag-gray">${task.videos.length} 段</span>
+          </div>
         </div>
-        <button class="btn btn-primary" style="width:100%;height:34px;" onclick="submitSurveyTask()">${task.status==='已回传'?'更新回传资料':'提交回传'}</button>
+        <button class="btn btn-primary" style="width:100%;height:34px;" onclick="submitSurveyTask()">${task.status==='已回传'?'更新回传（排版相片 + 留底相片）':'提交回传（排版相片 + 留底相片）'}</button>
       </div>`;
   }
   body.innerHTML = html;
@@ -1060,6 +1129,7 @@ function renderDesktopList() {
   document.getElementById('desktopList').innerHTML = list.length ? list.map(t => {
     const miss = getMissingFields(t);
     const hasSurvey = t.status === '查勘中' || t.status === '已回传';
+    const incCnt = t.photos.filter(p => p.included).length;
     return `
       <div class="d-item ${t.id===STATE.activeTaskId?'active':''}" onclick="selectDesktopTask('${t.id}')">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
@@ -1072,7 +1142,7 @@ function renderDesktopList() {
         </div>
         <div style="font-size:11.5px;margin-top:4px;display:flex;justify-content:space-between;">
           ${hasSurvey
-            ? `<span style="color:var(--muted);">${t.photos.length}图${t.videos.length ? ' / '+t.videos.length+'视频' : ''}</span>${miss.length ? `<span style="color:var(--danger);">缺 ${miss.length} 项</span>` : `<span style="color:var(--ok);">已填齐</span>`}`
+            ? `<span style="color:var(--muted);">排版${incCnt} / 留底${t.photos.length}图${t.videos.length ? ' · '+t.videos.length+'视频' : ''}</span>${miss.length ? `<span style="color:var(--danger);">缺 ${miss.length} 项</span>` : `<span style="color:var(--ok);">已填齐</span>`}`
             : `<span style="color:var(--muted);">${t.status === '已预约' ? '已约：' + t.appointTime : (t.status === '已拒绝' ? '已拒单' : '尚未上门')}</span>`
           }
         </div>
@@ -1088,36 +1158,58 @@ function renderDesktopDetail() {
 
   if (STATE.desktopTab === 'word') {
     const inc = task.photos.filter(p => p.included);
+    const onlyBak = task.photos.length - inc.length;
     body = task.photos.length ? `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-        <span style="font-size:12.5px;color:var(--muted);">已选 ${inc.length} 张</span>
-        <div style="display:flex;gap:6px;">
+        <span style="font-size:12.5px;color:var(--muted);">排好版 Word：已入排版 ${inc.length} 张 ｜ 未排版留底：共 ${task.photos.length} 张${onlyBak ? `（含未入排版 ${onlyBak} 张）` : ''}</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn btn-sm ${STATE.wordCols===3?'btn-primary':''}" onclick="setWordCols(3)">3列</button>
           <button class="btn btn-sm ${STATE.wordCols===2?'btn-primary':''}" onclick="setWordCols(2)">2列</button>
-          <button class="btn btn-sm btn-primary" onclick="toast('已导出《估价对象现场查勘照片.docx》')">导出 Word</button>
+          <button class="btn btn-sm" onclick="toast('已下载未排版留底相片（共 '+getTask().photos.length+' 张）')">下载留底相片</button>
+          <button class="btn btn-sm btn-primary" onclick="toast('已导出《估价对象现场查勘照片.docx》')">导出排版 Word</button>
         </div>
       </div>
       <div class="a4">
         <div class="a4-hd">估价对象现场查勘照片</div>
         <div class="a4-sub">${task.address} ｜ ${task.surveyor} ｜ ${task.date}</div>
-        <div class="wp-grid ${STATE.wordCols===2?'cols-2':''}">
-          ${task.photos.map((p, i) => `
-            <div class="wp-cell" style="${p.included?'':'opacity:0.35;'}">
-              <div class="wp-img">
-                <img src="${p.src}" alt="${p.caption}" onclick="openLightbox(this.src,this.alt)">
-                <div class="wp-ctrls">
-                  <button onclick="movePhoto(${i},-1)" title="前移">&lt;</button>
-                  <button onclick="movePhoto(${i},1)" title="后移">&gt;</button>
-                  <button onclick="togglePhotoInclude(${i})" title="显示/隐藏">${p.included?'x':'+'}</button>
+        ${inc.length ? `
+          <div class="wp-grid ${STATE.wordCols===2?'cols-2':''}">
+            ${inc.map(p => `
+              <div class="wp-cell">
+                <div class="wp-img">
+                  <img src="${p.src}" alt="${escHtml(p.caption)}" onclick="openLightbox(this.src,this.alt)">
+                  <div class="wp-ctrls">
+                    <button onclick="moveIncludedPhoto('${p.id}',-1)" title="前移">&lt;</button>
+                    <button onclick="moveIncludedPhoto('${p.id}',1)" title="后移">&gt;</button>
+                    <button onclick="togglePhotoById('${p.id}')" title="移出排版（仍保留在下方留底）">×</button>
+                  </div>
                 </div>
+                <div class="wp-cap"><input value="${escHtml(p.caption)}" onchange="renamePhotoById('${p.id}',this.value)"></div>
+              </div>`).join('')}
+          </div>` : `<div style="text-align:center;color:var(--muted);padding:32px 12px;border:1px dashed var(--border-strong);">当前未选入排版相片，可在下方留底相片中点击“+入排版”加入</div>`}
+      </div>
+      <div class="backup-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <strong style="font-size:13px;">未排版留底相片（共 ${task.photos.length} 张单张原图）</strong>
+            <span style="font-size:12px;color:var(--muted);margin-left:6px;">全部单张相片均回传留底${onlyBak ? `，其中 ${onlyBak} 张未入 Word 排版` : ''}</span>
+          </div>
+          <button class="btn btn-sm" onclick="toast('已下载未排版留底相片文件夹（共 '+getTask().photos.length+' 张）')">下载留底文件夹</button>
+        </div>
+        <div class="backup-grid">
+          ${task.photos.map(p => `
+            <div class="backup-card ${p.included?'':'only-bak'}">
+              <img src="${p.src}" alt="${escHtml(p.caption)}" onclick="openLightbox(this.src,this.alt)">
+              <div class="backup-meta">
+                <span class="backup-cap" title="${escHtml(p.caption)}">${escHtml(p.caption)}</span>
+                <button class="btn btn-sm ${p.included?'':'btn-primary'}" style="height:20px;padding:0 6px;font-size:10.5px;" onclick="togglePhotoById('${p.id}')">${p.included?'已排版':'+入排版'}</button>
               </div>
-              <div class="wp-cap"><input value="${p.caption}" onchange="renamePhoto(${i},this.value)"></div>
             </div>`).join('')}
         </div>
       </div>
       ${task.videos.length ? `
         <div style="max-width:820px;margin:12px auto 0;padding:10px 12px;border:1px solid var(--border);border-radius:6px;display:flex;justify-content:space-between;align-items:center;">
-          <span style="font-size:12.5px;">视频附件：${task.videos.map(v=>`${v.name}（${v.duration} / ${v.sizeMb}）`).join('；')}</span>
+          <span style="font-size:12.5px;">视频附件：${task.videos.map(v=>`${escHtml(v.name)}（${v.duration} / ${v.sizeMb}）`).join('；')}</span>
           <button class="btn btn-sm" onclick="toast('预览视频')">查看</button>
         </div>` : ''}` : `<div style="text-align:center;color:var(--muted);padding:48px 16px;">暂无查勘照片（状态：${task.status}）</div>`;
   } else if (STATE.desktopTab === 'form') {
@@ -1176,6 +1268,8 @@ function renderDesktopDetail() {
       </div>`;
   } else {
     const folder = buildFolderName(task);
+    const incCnt = task.photos.filter(p => p.included).length;
+    const onlyBakCnt = task.photos.length - incCnt;
     body = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;background:#f9fafb;border:1px solid var(--border);border-radius:6px;margin-bottom:14px;">
         <div style="font-size:13px;font-weight:600;word-break:break-all;" id="packFolderTitle">${folder}</div>
@@ -1192,10 +1286,10 @@ function renderDesktopDetail() {
       <table class="file-tbl">
         <thead><tr><th>包含文件</th><th>说明</th></tr></thead>
         <tbody>
-          <tr><td>估价对象现场查勘照片.docx</td><td>${task.photos.length ? `${STATE.wordCols}列排版（${task.photos.filter(p=>p.included).length}张）` : '暂无照片'}</td></tr>
+          <tr><td>估价对象现场查勘照片.docx</td><td>${task.photos.length ? `排好版相片文档（${STATE.wordCols}列排版，入排版 ${incCnt} 张）` : '暂无照片'}</td></tr>
+          <tr><td>未排版留底相片/</td><td>${task.photos.length ? `全部未排版单张相片留底（共 ${task.photos.length} 张${onlyBakCnt ? `，含未入排版 ${onlyBakCnt} 张` : ''}）` : '暂无照片'}</td></tr>
           <tr><td>住宅查勘表.docx</td><td>${!hasSurvey ? '空白未填' : (miss.length ? '缺 '+miss.length+' 项必填' : '已填齐')}</td></tr>
-          <tr><td>压缩照片/</td><td>${task.photos.length ? `共 ${task.photos.length} 张（1000px）` : '暂无照片'}</td></tr>
-          ${task.videos.length ? `<tr><td>${task.videos[0].name}</td><td>${task.videos[0].sizeMb}</td></tr>` : ''}
+          ${task.videos.map(v => `<tr><td>${escHtml(v.name)}</td><td>现场视频（${v.duration} / ${v.sizeMb}）</td></tr>`).join('')}
         </tbody>
       </table>`;
   }
@@ -1306,17 +1400,18 @@ function jumpToMissing() {
   renderMobile();
   setTimeout(() => document.getElementById('mfield_' + miss[0].key)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
 }
-function handleLocalPhotoUpload(ev, sectionKey, caption, roomIdx) {
+function handleLocalPhotoUpload(ev, sectionKey, caption, roomIdx, defaultInc) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
+  const included = defaultInc !== false;
   const reader = new FileReader();
   reader.onload = e => {
     getTask().photos.push({
-      id: 'p_' + Date.now(), section: sectionKey, caption, sizeKb: 180, included: true,
-      roomIdx: roomIdx !== undefined ? roomIdx : null,
+      id: 'p_' + Date.now(), section: sectionKey, caption, sizeKb: 180, included,
+      roomIdx: roomIdx !== undefined && roomIdx !== null ? roomIdx : null,
       src: e.target.result
     });
-    toast('已上传：' + caption);
+    toast(included ? '已上传（入排版+留底）：' + caption : '已上传（仅留底）：' + caption);
     renderMobile();
   };
   reader.readAsDataURL(file);
@@ -1331,19 +1426,34 @@ function submitSurveyTask() {
   const task = getTask(), miss = getMissingFields(task);
   if (miss.length) { toast('请先补齐必填项：' + miss[0].label); jumpToMissing(); return; }
   task.status = '已回传';
-  toast('已回传');
+  toast('已回传排好版文档及全部留底相片');
   STATE.mobilePage = 'list';
   renderMobile();
 }
 function setWordCols(n) { STATE.wordCols = n; renderDesktopDetail(); }
-function movePhoto(i, dir) {
-  const a = getTask().photos, j = i + dir;
-  if (j < 0 || j >= a.length) return;
+function moveIncludedPhoto(photoId, dir) {
+  const a = getTask().photos;
+  const incIdxList = a.map((p, idx) => p.included ? idx : -1).filter(idx => idx >= 0);
+  const pos = incIdxList.indexOf(a.findIndex(p => p.id === photoId));
+  const targetPos = pos + dir;
+  if (pos < 0 || targetPos < 0 || targetPos >= incIdxList.length) return;
+  const i = incIdxList[pos], j = incIdxList[targetPos];
   [a[i], a[j]] = [a[j], a[i]];
   renderDesktopDetail();
 }
-function togglePhotoInclude(i) { getTask().photos[i].included = !getTask().photos[i].included; renderDesktopDetail(); }
-function renamePhoto(i, val) { getTask().photos[i].caption = val; }
+function togglePhotoById(photoId) {
+  const p = getTask().photos.find(x => x.id === photoId);
+  if (!p) return;
+  p.included = !p.included;
+  if (STATE.mode === 'mobile') renderMobile(); else renderDesktopDetail();
+}
+function renamePhotoById(photoId, val) {
+  const p = getTask().photos.find(x => x.id === photoId);
+  if (p) {
+    p.caption = val;
+    renderDesktopDetail();
+  }
+}
 
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 function openLightbox(src, cap) {
